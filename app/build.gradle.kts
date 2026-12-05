@@ -5,11 +5,12 @@ plugins {
 }
 
 android {
-    namespace = "cn.photonwave"
+    // namespace / applicationId / Kotlin package 三者统一，避免 R 类与 Activity 解析出现歧义
+    namespace = "cn.photonwave.huanmeng"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "cn.photonwave"
+        applicationId = "cn.photonwave.huanmeng"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
