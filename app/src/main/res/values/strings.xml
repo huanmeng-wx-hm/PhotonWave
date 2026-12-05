@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">光波</string>
+    <string name="open_audio">打开音频</string>
+    <string name="add_marker">插入标记</string>
+    <string name="marker_default_name">标记 %1$d</string>
+    <string name="marker_rename">重命名标记</string>
+    <string name="marker_delete">删除标记</string>
+    <string name="select_between_markers">选中相邻标记区间</string>
+    <string name="apply_to_selection">只处理选区</string>
+    <string name="export">导出</string>
+    <string name="export_done">已保存到 Music/PhotonWave</string>
+    <string name="project_untitled">未命名工程</string>
+    <string name="err_no_audio">还没有打开音频</string>
+    <string name="err_source_missing">原音频找不到了，工程数据已保留</string>
+</resources>
