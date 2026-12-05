@@ -1,0 +1,33 @@
+# Android / Gradle
+*.iml
+.gradle/
+build/
+*/build/
+local.properties
+.cxx/
+.externalNativeBuild/
+captures/
+outputs/
+
+# IDE
+.idea/
+*.ipr
+*.iws
+.DS_Store
+
+# 签名与打包产物（不入库）
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+keystore.properties
+
+# 日志与临时
+*.log
+*.tmp
+~*
+
+# 注意：gradle-wrapper.jar 不要忽略。
+# 本仓库初版没带这个二进制文件，第一次生成 wrapper 后应把它提交进 Git，
+# 否则别人 clone 下来跑不了 ./gradlew。
