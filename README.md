@@ -7,6 +7,8 @@
 
 代号取自「自己就是自己的光」，不喜欢全局替换成别的名字即可。
 
+包名：`cn.photonwave.huanmeng`（applicationId / namespace / Kotlin `package` 三者一致）。
+
 ---
 
 ## 为什么要做
