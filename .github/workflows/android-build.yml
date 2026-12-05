@@ -1,13 +1,20 @@
-# PhotonWave 自动编译
-# 传本文件到 .github/workflows/ 后，push 会自动跑；也能在 Actions 页手动 Run workflow。
-# 产出：Debug APK 工件 + Gradle Wrapper 三件套工件（仓库初版没带 wrapper，CI 里现生成）。
+# PhotonWave 自动编译 —— Release 版（可直接安装）
+#
+# 与上一版的区别：
+#  1. 去掉 android-actions/setup-android@v3：它内部会跑 `sdkmanager tools`，
+#     而新版 SDK 仓库已移除旧 tools 包，必然报 "Failed to find package 'tools'" 退出 1。
+#     这里改用 runner 预装的 Android SDK，自己只装需要的三个组件。
+#  2. assembleDebug -> assembleRelease，产出用固定密钥签过名的 APK，不是 debug 包。
+#
+# 下方 KEYSTORE_B64 是随仓库公开的「CI 自测密钥」，性质等同于 Android 公开的
+# debug.keystore：固定不变，方便覆盖安装。仅用于自己装手机试功能，
+# 正式发布/上架务必换成你自己的私有密钥，别直接沿用。
 
-name: Android CI
+name: Android Release CI
 
 on:
   push:
     branches: [main, master]
-    # 只改文档/许可证不触发编译，省 runner 额度
     paths-ignore:
       - '**.md'
       - 'LICENSE'
@@ -20,14 +27,59 @@ permissions:
   contents: read
 
 concurrency:
-  group: "android-ci-${{ github.ref }}"
+  group: "android-release-${{ github.ref }}"
   cancel-in-progress: true
+
+env:
+  # 固定签名参数（改这里就要一起改 keystore，别只改一半）
+  KS_ALIAS: photonwave
+  KS_PASS: photonwave
+  KEYSTORE_B64: >-
+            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
 
 jobs:
   build:
-    name: "assembleDebug (APK)"
+    name: "assembleRelease (signed APK)"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     steps:
       - name: 检出仓库
@@ -39,46 +91,91 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK（设置 ANDROID_HOME 并接受 licenses）
-        uses: android-actions/setup-android@v3
+      - name: 定位 runner 预装的 Android SDK（不再用 setup-android）
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMGR=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
+          if [ -z "$SDKMGR" ]; then
+            echo "::error::找不到 sdkmanager，SDK 路径=$SDK"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK"       >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK"  >> "$GITHUB_ENV"
+          echo "SDKMGR=$SDKMGR"         >> "$GITHUB_ENV"
+          echo "sdkmanager = $SDKMGR"
 
-      - name: 装 compileSdk 35 对应平台与构建工具
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+      - name: 接受 SDK 许可 + 安装 compileSdk 35 组件
+        shell: bash
+        run: |
+          # --licenses 会打印一长串 MIPS/Android 许可正文，yes 自动全接受；
+          # 那段文字不是报错，看到不用慌。
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          # 关键：不执行 `sdkmanager tools`，那个包已经不存在了
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+          echo "已安装组件："
+          "$SDKMGR" --list_installed 2>/dev/null | grep -E "android-35|35\.0\.0|platform-tools" || true
 
-      - name: 准备 Gradle 8.13（gradle/wrapper.properties 指定的版本）
+      - name: 准备 Gradle 8.13（对齐 gradle/wrapper.properties）
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: 生成 Wrapper 三件套（CI 工作区内生成，不提交）
+      - name: 生成 Gradle Wrapper 三件套（CI 内生成，不提交）
+        shell: bash
         run: |
           gradle wrapper --gradle-version 8.13 --distribution-type bin
           chmod +x gradlew
 
-      - name: 编译 Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+      - name: 编译 Release（未签名 APK）
+        shell: bash
+        run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
 
-      - name: 上传 Debug APK
+      - name: 用固定密钥签名，产出可直装 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d -name "35.*" | sort | tail -n 1)
+          APK=$(find app/build/outputs/apk/release -type f -name "*.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "::error::没找到 release APK"; find app/build/outputs -type f | head -30; exit 1
+          fi
+          echo "待签名: $APK"
+
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \n' | base64 -d > photonwave-ci.jks
+          keytool -list -keystore photonwave-ci.jks -storepass "$KS_PASS" -alias "$KS_ALIAS" > /dev/null
+
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign \
+            --ks photonwave-ci.jks \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KS_PASS" \
+            --min-sdk-version 26 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out PhotonWave-release.apk aligned.apk
+          "$BT/apksigner" verify --verbose PhotonWave-release.apk
+
+          mkdir -p dist/gradle/wrapper
+          cp PhotonWave-release.apk dist/
+          cp photonwave-ci.jks       dist/
+          cp gradlew gradlew.bat      dist/
+          cp gradle/wrapper/gradle-wrapper.jar        dist/gradle/wrapper/
+          cp gradle/wrapper/gradle-wrapper.properties dist/gradle/wrapper/
+          echo "产物："
+          find dist -type f | sort
+
+      - name: 上传全部产物（一个包下齐）
         uses: actions/upload-artifact@v4
         with:
-          name: PhotonWave-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: PhotonWave-release
+          path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-      - name: 上传 Wrapper 三件套（下载后可补进仓库，以后本地能 ./gradlew）
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-wrapper-8.13
-          path: |
-            gradlew
-            gradlew.bat
-            gradle/wrapper/gradle-wrapper.jar
-            gradle/wrapper/gradle-wrapper.properties
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: 失败时上传构建报告，方便看报错
+      - name: 失败时附构建日志，方便排查
         if: failure()
         uses: actions/upload-artifact@v4
         with:
